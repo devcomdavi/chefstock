@@ -1,10 +1,16 @@
+import Skeleton from '@/components/Skeleton';
+
 export default function ContadorLoading() {
   return (
-    <main className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-gray-500 font-medium animate-pulse">Carregando visualização...</p>
+    <div className="min-h-dvh bg-stone-50" aria-busy="true" aria-label="Carregando contagem">
+      <div className="h-14 bg-white border-b border-stone-200" />
+      <div className="max-w-2xl mx-auto px-4 py-5 space-y-3">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-12 w-full" />
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-20 w-full" />
+        ))}
       </div>
-    </main>
+    </div>
   );
 }

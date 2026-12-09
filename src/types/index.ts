@@ -28,6 +28,8 @@ export interface PurchasingReportItem extends Ingredient {
   actualAmount: number;
   amountToBuy: number;
   isCritical: boolean;
+  /** Data da última contagem nas últimas 24h; null = sem contagem recente (estoque assumido como 0) */
+  countedAt: string | null;
 }
 
 export interface Profile {

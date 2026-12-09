@@ -26,7 +26,9 @@ Temos 2 tabelas principais atualmente:
 ## 🚀 Status Atual das Funcionalidades
 - **Frontend /contador:** Lê insumos do banco e faz `INSERT` em massa (Array de objetos) na tabela `daily_counts`.
 - **Frontend /admin:** Lê insumos e as contagens das últimas 24h. Calcula a lista de compras no frontend (`amountToBuy = min_stock - actual_amount`). Permite edição inline (*inline edit*) do `min_stock` fazendo `UPDATE` direto na tabela e possui formulário para `INSERT` de novos insumos.
-- **Segurança (RLS):** Atualmente o Row Level Security está desabilitado/permissivo para desenvolvimento. Próximo passo é ativar e atrelar ao Supabase Auth.
+- **Segurança (RLS):** RLS ativa, mas permissiva. Migração de endurecimento em `supabase/migrations/20261209120000_endurecer_rls.sql` (escrita só para admin via `public.is_admin()`). Relatório: `docs/07-seguranca-privacidade/auditorias/2026-12-09.md`.
+- **Proxy:** `src/proxy.ts` (antigo `middleware.ts`, renomeado no Next 16) faz o redirecionamento por função.
+- **UI:** componentes base em `src/components/ui/` (Button, Field, Modal, ConfirmDialog, Logo); ícones `lucide-react`; tokens de cor `brand-*` (laranja) + neutros `stone-*` em `globals.css`. O painel admin é dividido em `src/app/admin/_components/`.
 
 ## ⚠️ Regras e Diretrizes para o Agente de IA
 1. **NÃO QUEBRE O NEXT.JS APP ROUTER:** Todas as páginas devem exportar um `default function` válido e usar `'use client'` apenas quando necessário (estado, efeitos ou interatividade).
@@ -36,6 +38,6 @@ Temos 2 tabelas principais atualmente:
 4. **SUPABASE:** Use o cliente instanciado em `@/lib/supabase`. Faça mapeamento de dados `snake_case` (banco) para `camelCase` (frontend) onde necessário.
 
 ## 🔜 Próximos Passos Prioritários
-- Implementar Autenticação (Supabase Auth).
-- Configurar PWA (Manifest e Service Worker).
-- Refinar UX com Toasts e Skeletons de Loading.
+- Aplicar a migração de RLS e desligar o cadastro público no Supabase Auth.
+- Content-Security-Policy.
+- Entregáveis LGPD (inventário, aviso de privacidade).

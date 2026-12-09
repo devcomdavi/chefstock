@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chefstock-v1';
+const CACHE_NAME = 'chefstock-v2';
 
 const STATIC_ASSETS = [
   '/login',
