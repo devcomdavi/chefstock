@@ -24,12 +24,12 @@ export const metadata: Metadata = {
   },
 };
 
+// Zoom liberado: bloquear o zoom (maximumScale/userScalable) prejudica quem tem baixa visão.
 export const viewport: Viewport = {
   themeColor: "#f97316",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -47,15 +47,28 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         {children}
-        <Toaster position="bottom-right" />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 3500,
+            style: {
+              borderRadius: '12px',
+              background: '#1c1917',
+              color: '#fafaf9',
+              fontSize: '14px',
+              fontWeight: 500,
+              padding: '10px 14px',
+            },
+            success: { iconTheme: { primary: '#22c55e', secondary: '#1c1917' } },
+            error: { iconTheme: { primary: '#ef4444', secondary: '#1c1917' } },
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js')
-                    .then(reg => console.log('SW registrado:', reg.scope))
-                    .catch(err => console.warn('SW falhou:', err));
+                  navigator.serviceWorker.register('/sw.js').catch(() => {});
                 });
               }
             `,
