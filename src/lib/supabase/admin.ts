@@ -1,3 +1,4 @@
+import 'server-only'
 import { createClient } from '@supabase/supabase-js'
 
 // Lazy singleton — only created when first used (avoids crash if key not set)
