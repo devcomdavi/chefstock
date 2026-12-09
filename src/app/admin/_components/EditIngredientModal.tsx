@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import Modal from '@/components/ui/Modal';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
+import Switch from '@/components/ui/Switch';
 import CategoryPicker from './CategoryPicker';
 import type { Category, Ingredient } from '@/types';
 
@@ -36,6 +37,7 @@ function EditIngredientForm({
   const [minStock, setMinStock] = useState(String(ingredient.minStock));
   const [unitPrice, setUnitPrice] = useState(String(ingredient.unitPrice ?? 0));
   const [category, setCategory] = useState(ingredient.category);
+  const [isCountable, setIsCountable] = useState(ingredient.isCountable);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -56,6 +58,7 @@ function EditIngredientForm({
           min_stock: min,
           unit_price: Number(unitPrice.replace(',', '.')) || 0,
           category,
+          is_countable: isCountable,
         })
         .eq('id', ingredient.id);
       if (error) throw error;
@@ -151,6 +154,12 @@ function EditIngredientForm({
           value={unitPrice}
           onChange={(e) => setUnitPrice(e.target.value)}
           prefix="R$"
+        />
+        <Switch
+          checked={isCountable}
+          onChange={setIsCountable}
+          label="Contar quantidade"
+          description={isCountable ? 'O contador informa quanto tem.' : 'O contador só marca se precisa comprar.'}
         />
       </form>
     </Modal>

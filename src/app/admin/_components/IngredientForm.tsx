@@ -6,6 +6,7 @@ import { PackagePlus } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import Field from '@/components/ui/Field';
 import Button from '@/components/ui/Button';
+import Switch from '@/components/ui/Switch';
 import CategoryPicker from './CategoryPicker';
 import type { Category } from '@/types';
 
@@ -22,6 +23,7 @@ export default function IngredientForm({ supabase, categories, onCreated, onOpen
   const [minStock, setMinStock] = useState('');
   const [unitPrice, setUnitPrice] = useState('');
   const [chosenCategory, setChosenCategory] = useState('');
+  const [isCountable, setIsCountable] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Se o setor escolhido não existe mais (ou nada foi escolhido), usa o primeiro
@@ -42,6 +44,7 @@ export default function IngredientForm({ supabase, categories, onCreated, onOpen
           min_stock: Number(minStock.replace(',', '.')),
           unit_price: Number(unitPrice.replace(',', '.')) || 0,
           category,
+          is_countable: isCountable,
         },
       ]);
       if (error) throw error;
@@ -50,6 +53,7 @@ export default function IngredientForm({ supabase, categories, onCreated, onOpen
       setUnit('');
       setMinStock('');
       setUnitPrice('');
+      setIsCountable(true);
       onCreated();
     } catch (error) {
       console.error('Erro ao cadastrar insumo:', error);
@@ -125,6 +129,13 @@ export default function IngredientForm({ supabase, categories, onCreated, onOpen
           placeholder="0,00"
           prefix="R$"
           hint="Usado para estimar o custo da lista de compras."
+        />
+
+        <Switch
+          checked={isCountable}
+          onChange={setIsCountable}
+          label="Contar quantidade"
+          description={isCountable ? 'O contador informa quanto tem.' : 'O contador só marca se precisa comprar.'}
         />
 
         <Button type="submit" fullWidth loading={isSubmitting} disabled={categories.length === 0}>

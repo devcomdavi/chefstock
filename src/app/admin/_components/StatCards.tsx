@@ -49,7 +49,7 @@ export default function StatCards({ report, isLoading }: { report: PurchasingRep
   const toBuy = report.filter((i) => i.amountToBuy > 0);
   const critical = toBuy.filter((i) => i.isCritical);
   const total = toBuy.reduce((s, i) => s + i.amountToBuy * (i.unitPrice || 0), 0);
-  const notCounted = report.filter((i) => !i.countedAt).length;
+  const notCounted = report.filter((i) => i.isCountable && !i.countedAt).length;
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

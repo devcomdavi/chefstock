@@ -1,4 +1,5 @@
 // Gera e abre a lista de compras formatada para impressão / PDF.
+// Layout compacto em colunas (cabe numa folha), com todo texto do banco escapado.
 import { escapeHtml, formatCurrency, formatNumber, safeColor } from '@/lib/format';
 import type { Category, PurchasingReportItem } from '@/types';
 
@@ -6,50 +7,36 @@ export function printPurchaseList(report: PurchasingReportItem[], categories: Ca
   const itemsToBuy = report.filter((item) => item.amountToBuy > 0);
 
   const now = new Date();
-  const dateStr = now.toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const dateStr = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const totalCost = itemsToBuy.reduce((sum, item) => sum + item.amountToBuy * (item.unitPrice || 0), 0);
 
-  const buildTable = (items: PurchasingReportItem[], title: string, rawColor: string) => {
+  const buildList = (items: PurchasingReportItem[], title: string, rawColor: string) => {
     if (items.length === 0) return '';
     const color = safeColor(rawColor);
-    const subtotal = items.reduce((s, i) => s + i.amountToBuy * (i.unitPrice || 0), 0);
     const rows = items
       .map((item) => {
-        const unit = escapeHtml(item.unit);
+        const name = escapeHtml(item.name);
+        const qty = `${formatNumber(item.amountToBuy)} ${escapeHtml(item.unit)}`;
         return `
-        <tr>
-          <td class="check"><span></span></td>
-          <td>${escapeHtml(item.name)}${item.isCritical ? ' <em>crítico</em>' : ''}</td>
-          <td class="c">${formatNumber(item.actualAmount)} ${unit}</td>
-          <td class="c">${formatNumber(item.minStock)} ${unit}</td>
-          <td class="c strong" style="color:${color}">${formatNumber(item.amountToBuy)} ${unit}</td>
-          <td class="r">${formatCurrency(item.unitPrice || 0)}</td>
-          <td class="r strong">${formatCurrency(item.amountToBuy * (item.unitPrice || 0))}</td>
-        </tr>`;
+        <li${item.isCritical ? ' class="crit"' : ''}>
+          <span class="box"></span>
+          <span class="qty">${qty}</span>
+          <span class="name" title="${name}">${name}</span>
+        </li>`;
       })
       .join('');
     return `
       <section>
-        <h2 style="color:${color};border-color:${color}">
-          <span>${escapeHtml(title)} · ${items.length} ${items.length === 1 ? 'item' : 'itens'}</span>
-          <span>${formatCurrency(subtotal)}</span>
-        </h2>
-        <table>
-          <thead><tr>
-            <th class="check">✓</th><th>Insumo</th><th class="c">Estoque</th><th class="c">Mínimo</th>
-            <th class="c">Comprar</th><th class="r">Preço un.</th><th class="r">Subtotal</th>
-          </tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
+        <h2 style="color:${color};border-color:${color}">${escapeHtml(title)} <small>(${items.length})</small></h2>
+        <ul>${rows}</ul>
       </section>`;
   };
 
   const known = new Set(categories.map((c) => c.name));
-  const orphans = itemsToBuy.filter((i) => !known.has(i.category));
-  const tablesHtml =
-    categories.map((cat) => buildTable(itemsToBuy.filter((i) => i.category === cat.name), cat.name, cat.color)).join('') +
-    buildTable(orphans, 'Sem setor', '#78716c');
+  const listsHtml =
+    categories.map((cat) => buildList(itemsToBuy.filter((i) => i.category === cat.name), cat.name, cat.color)).join('') +
+    buildList(itemsToBuy.filter((i) => !known.has(i.category)), 'Sem setor', '#78716c');
 
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -58,48 +45,47 @@ export function printPurchaseList(report: PurchasingReportItem[], categories: Ca
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lista de Compras — ChefStock</title>
   <style>
-    @page { margin: 16mm 14mm; }
+    @page { margin: 10mm; }
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1c1917; margin: 0; padding: 32px; max-width: 960px; margin-inline: auto; }
-    header { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; padding-bottom:16px; border-bottom:3px solid #f97316; }
-    header h1 { margin:0; font-size:24px; } header h1 b { color:#ea580c; }
-    header p { margin:4px 0 0; color:#78716c; font-size:13px; }
-    .meta { text-align:right; font-size:13px; color:#57534e; line-height:1.6; }
-    .total { font-size:18px; font-weight:700; color:#047857; }
-    section { margin-top:28px; break-inside: avoid-page; }
-    h2 { display:flex; justify-content:space-between; font-size:15px; margin:0 0 8px; padding-bottom:6px; border-bottom:2px solid; }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
-    th { background:#f5f5f4; color:#57534e; font-weight:600; text-align:left; padding:8px 10px; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
-    td { padding:9px 10px; border-bottom:1px solid #e7e5e4; }
-    tr { break-inside: avoid; }
-    .c { text-align:center; } .r { text-align:right; } .strong { font-weight:700; }
-    .check { width:36px; text-align:center; }
-    .check span { display:inline-block; width:16px; height:16px; border:2px solid #a8a29e; border-radius:4px; }
-    em { font-style:normal; font-size:11px; font-weight:600; color:#b91c1c; background:#fef2f2; padding:1px 6px; border-radius:99px; margin-left:4px; }
-    .empty { text-align:center; color:#57534e; padding:48px 0; font-size:16px; }
-    footer { margin-top:40px; padding-top:12px; border-top:1px solid #e7e5e4; display:flex; justify-content:space-between; font-size:11px; color:#a8a29e; }
-    .actions { display:flex; justify-content:center; gap:12px; margin-top:28px; }
-    .actions button { border:none; padding:12px 28px; border-radius:10px; font-size:15px; font-weight:600; cursor:pointer; }
+    body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111; margin: 0 auto; padding: 16px; max-width: 900px; line-height: 1.25; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:12px; }
+    h1 { margin:0; font-size:18px; }
+    .sub { font-size:11px; color:#444; margin-top:2px; }
+    .meta { font-size:11px; color:#333; text-align:right; line-height:1.5; }
+    section { margin-bottom:12px; break-inside: avoid; }
+    h2 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.03em; border-bottom:1px solid; padding-bottom:2px; }
+    h2 small { font-weight:400; }
+    ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap:14px; row-gap:5px; }
+    li { display:flex; align-items:center; gap:6px; font-size:12px; min-width:0; break-inside: avoid; }
+    .box { flex:none; width:12px; height:12px; border:1px solid #111; border-radius:2px; }
+    .qty { flex:none; font-weight:700; white-space:nowrap; }
+    .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    li.crit .name::after { content:' •'; color:#b91c1c; font-weight:700; }
+    .empty { text-align:center; font-size:13px; margin-top:24px; }
+    .legend { font-size:10px; color:#666; margin-top:8px; }
+    .actions { display:flex; justify-content:center; gap:10px; margin-top:24px; }
+    .actions button { border:none; padding:10px 24px; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; }
+    @media (max-width: 640px) { ul { grid-template-columns: 1fr 1fr; } }
     @media print { .actions { display:none !important; } body { padding:0; } }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>Chef<b>Stock</b></h1>
-      <p>Lista de compras</p>
+      <h1>Lista de Compras</h1>
+      <div class="sub">ChefStock — ${escapeHtml(dateStr)} às ${timeStr}</div>
     </div>
     <div class="meta">
-      <div><strong>${escapeHtml(dateStr)}</strong> · ${timeStr}</div>
-      <div>Responsável: ${escapeHtml(responsible)}</div>
-      <div>${itemsToBuy.length} ${itemsToBuy.length === 1 ? 'item' : 'itens'} · <span class="total">${formatCurrency(totalCost)}</span></div>
+      <div>Resp.: <strong>${escapeHtml(responsible)}</strong></div>
+      <div>Total: <strong>${itemsToBuy.length} ${itemsToBuy.length === 1 ? 'item' : 'itens'}</strong></div>
+      <div>Custo est.: <strong>${formatCurrency(totalCost)}</strong></div>
     </div>
   </header>
-  ${itemsToBuy.length === 0 ? '<p class="empty">Nenhum item precisa ser comprado. Estoque em dia!</p>' : tablesHtml}
-  <footer>
-    <span>ChefStock — Gestão inteligente de estoque</span>
-    <span>Gerado em ${escapeHtml(dateStr)}, ${timeStr}</span>
-  </footer>
+  ${
+    itemsToBuy.length === 0
+      ? '<p class="empty">Nenhum item precisa ser comprado.</p>'
+      : listsHtml + '<p class="legend">• item crítico (zerado ou abaixo da metade do mínimo)</p>'
+  }
   <div class="actions">
     <button onclick="window.close()" style="background:#e7e5e4;color:#1c1917">Fechar</button>
     <button onclick="window.print()" style="background:#f97316;color:white">Imprimir / Salvar PDF</button>

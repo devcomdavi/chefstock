@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Tags, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Tags, Trash2, X } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { inputClass } from '@/components/ui/Field';
+import { updateCategory } from '../actions';
 import type { Category, PurchasingReportItem } from '@/types';
 
 // Paleta sugerida: cores com bom contraste sobre fundo branco
@@ -28,6 +29,23 @@ export default function CategoryModal({ open, onClose, supabase, categories, rep
   const [isSaving, setIsSaving] = useState(false);
   const [toDelete, setToDelete] = useState<Category | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; name: string; color: string } | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    setIsUpdating(true);
+    const result = await updateCategory(editing.id, editing.name, editing.color);
+    setIsUpdating(false);
+    if (result.error) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success('Setor atualizado.');
+    setEditing(null);
+    onChanged();
+  };
 
   const itemCount = (cat: string) => report.filter((i) => i.category === cat).length;
 
@@ -125,6 +143,57 @@ export default function CategoryModal({ open, onClose, supabase, categories, rep
             <ul className="space-y-1.5">
               {categories.map((cat) => {
                 const n = itemCount(cat.name);
+                if (editing?.id === cat.id) {
+                  return (
+                    <li key={cat.id} className="p-3 rounded-xl border border-brand-200 bg-brand-50/40">
+                      <form onSubmit={handleUpdate} className="space-y-2.5">
+                        <div className="flex gap-2">
+                          <input
+                            value={editing.name}
+                            onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                            required
+                            maxLength={40}
+                            autoFocus
+                            aria-label="Nome do setor"
+                            className={`${inputClass} h-10`}
+                          />
+                          <Button type="submit" size="md" loading={isUpdating} aria-label="Salvar setor" className="shrink-0">
+                            {!isUpdating && <Check className="size-4" />}
+                          </Button>
+                          <Button variant="secondary" onClick={() => setEditing(null)} disabled={isUpdating} aria-label="Cancelar" className="shrink-0">
+                            <X className="size-4" />
+                          </Button>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap" role="radiogroup" aria-label="Cor do setor">
+                          {PRESET_COLORS.map((c) => (
+                            <button
+                              key={c}
+                              type="button"
+                              role="radio"
+                              aria-checked={editing.color === c}
+                              aria-label={`Cor ${c}`}
+                              onClick={() => setEditing({ ...editing, color: c })}
+                              style={{ backgroundColor: c }}
+                              className={`size-6 rounded-full ${editing.color === c ? 'ring-2 ring-offset-2 ring-stone-900' : ''}`}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={editing.color}
+                            onChange={(e) => setEditing({ ...editing, color: e.target.value })}
+                            aria-label="Outra cor"
+                            className="size-6 rounded-full cursor-pointer border-0 p-0 bg-transparent"
+                          />
+                        </div>
+                        {editing.name.trim() !== cat.name && (
+                          <p className="text-xs text-stone-500">
+                            Os insumos e as permissões dos contadores deste setor serão atualizados junto.
+                          </p>
+                        )}
+                      </form>
+                    </li>
+                  );
+                }
                 return (
                   <li key={cat.id} className="flex items-center gap-3 p-2.5 pl-3 rounded-xl hover:bg-stone-50">
                     <span className="size-3 rounded-full shrink-0" style={{ backgroundColor: cat.color }} aria-hidden />
@@ -132,6 +201,13 @@ export default function CategoryModal({ open, onClose, supabase, categories, rep
                     <span className="text-xs text-stone-500 tabular-nums">
                       {n} {n === 1 ? 'insumo' : 'insumos'}
                     </span>
+                    <button
+                      onClick={() => setEditing({ id: cat.id, name: cat.name, color: cat.color })}
+                      aria-label={`Editar setor ${cat.name}`}
+                      className="size-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-brand-600 hover:bg-brand-50"
+                    >
+                      <Pencil className="size-4" />
+                    </button>
                     <button
                       onClick={() => setToDelete(cat)}
                       aria-label={`Excluir setor ${cat.name}`}

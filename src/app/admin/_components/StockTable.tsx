@@ -38,6 +38,17 @@ function BuyBadge({ item }: { item: PurchasingReportItem }) {
   );
 }
 
+function NotCountableTag() {
+  return (
+    <span
+      title="Não contável: o contador só marca se precisa comprar"
+      className="shrink-0 px-1.5 py-0.5 rounded bg-stone-100 text-[10px] font-semibold uppercase tracking-wide text-stone-500"
+    >
+      sim/não
+    </span>
+  );
+}
+
 function CategoryBadge({ name, color }: { name: string; color: string }) {
   return (
     <span
@@ -80,7 +91,7 @@ export default function StockTable({
     if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
     if (statusFilter === 'buy' && item.amountToBuy <= 0) return false;
     if (statusFilter === 'critical' && !(item.isCritical && item.amountToBuy > 0)) return false;
-    if (statusFilter === 'uncounted' && item.countedAt) return false;
+    if (statusFilter === 'uncounted' && (item.countedAt || !item.isCountable)) return false;
     if (q && !item.name.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -95,7 +106,7 @@ export default function StockTable({
     { key: 'all', label: 'Todos', count: report.length },
     { key: 'buy', label: 'Comprar', count: report.filter((i) => i.amountToBuy > 0).length },
     { key: 'critical', label: 'Críticos', count: report.filter((i) => i.isCritical && i.amountToBuy > 0).length },
-    { key: 'uncounted', label: 'Sem contagem', count: report.filter((i) => !i.countedAt).length },
+    { key: 'uncounted', label: 'Sem contagem', count: report.filter((i) => i.isCountable && !i.countedAt).length },
   ];
 
   return (
@@ -239,8 +250,11 @@ export default function StockTable({
                         />
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-medium text-stone-900">{item.name}</div>
-                        {!item.countedAt && (
+                        <div className="font-medium text-stone-900 flex items-center gap-2">
+                          {item.name}
+                          {!item.isCountable && <NotCountableTag />}
+                        </div>
+                        {item.isCountable && !item.countedAt && (
                           <div className="text-xs text-amber-700 inline-flex items-center gap-1 mt-0.5">
                             <Clock className="size-3" /> Sem contagem em 24h
                           </div>
@@ -311,10 +325,13 @@ export default function StockTable({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-medium text-stone-900 truncate">{item.name}</div>
+                          <div className="font-medium text-stone-900 truncate flex items-center gap-2">
+                            {item.name}
+                            {!item.isCountable && <NotCountableTag />}
+                          </div>
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <CategoryBadge name={item.category} color={colorOf(item.category)} />
-                            {!item.countedAt && (
+                            {item.isCountable && !item.countedAt && (
                               <span className="text-xs text-amber-700 inline-flex items-center gap-1">
                                 <Clock className="size-3" /> Sem contagem
                               </span>

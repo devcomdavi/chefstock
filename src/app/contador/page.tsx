@@ -75,6 +75,7 @@ export default function ContadorPage() {
           minStock: item.min_stock,
           unitPrice: item.unit_price || 0,
           category: item.category,
+          isCountable: item.is_countable ?? true,
         })));
       }
       setIsLoading(false);
@@ -334,10 +335,41 @@ export default function ContadorPage() {
                       {item.name}
                     </h2>
                     <p className="text-xs text-stone-500 mt-0.5">
-                      {counted ? 'Contado' : 'Não contado'} · em {item.unit}
+                      {!item.isCountable
+                        ? counted
+                          ? value < item.minStock ? 'Marcado para comprar' : 'Marcado como suficiente'
+                          : 'Tem o suficiente?'
+                        : `${counted ? 'Contado' : 'Não contado'} · em ${item.unit}`}
                     </p>
                   </div>
 
+                  {!item.isCountable ? (
+                    <div className="flex shrink-0 rounded-xl bg-stone-100 p-1" role="radiogroup" aria-label={`Situação de ${item.name}`}>
+                      {[
+                        { label: 'Tem', buy: false },
+                        { label: 'Comprar', buy: true },
+                      ].map((opt) => {
+                        const selected = counted && (value < item.minStock) === opt.buy;
+                        return (
+                          <button
+                            key={opt.label}
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => setCounts((prev) => ({ ...prev, [item.id]: opt.buy ? 0 : item.minStock }))}
+                            className={`h-10 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
+                              selected
+                                ? opt.buy
+                                  ? 'bg-brand-500 text-white shadow-sm'
+                                  : 'bg-emerald-500 text-white shadow-sm'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={() => handleUpdateCount(item.id, -1)}
@@ -385,6 +417,7 @@ export default function ContadorPage() {
                       <Plus className="size-5" />
                     </button>
                   </div>
+                  )}
                 </li>
               );
             })

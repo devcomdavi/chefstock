@@ -58,8 +58,10 @@ export default function AdminDashboardPage() {
 
       const generated: PurchasingReportItem[] = (ingredientsRes.data ?? []).map((ing) => {
         const last = latest.get(ing.id);
-        const actualAmount = last ? Number(last.actual_amount) : 0;
         const minStock = Number(ing.min_stock);
+        const isCountable = ing.is_countable ?? true;
+        // Não contável sem marcação recente: assume que está no mínimo (não entra na lista de compras)
+        const actualAmount = last ? Number(last.actual_amount) : isCountable ? 0 : minStock;
         const amountToBuy = actualAmount < minStock ? Math.round((minStock - actualAmount) * 100) / 100 : 0;
         return {
           id: ing.id,
@@ -68,6 +70,7 @@ export default function AdminDashboardPage() {
           minStock,
           unitPrice: Number(ing.unit_price) || 0,
           category: ing.category,
+          isCountable,
           actualAmount,
           amountToBuy,
           isCritical: actualAmount === 0 || actualAmount < minStock / 2,
@@ -190,6 +193,7 @@ export default function AdminDashboardPage() {
                   minStock: item.minStock,
                   unitPrice: item.unitPrice,
                   category: item.category,
+                  isCountable: item.isCountable,
                 })
               }
               onBulkDelete={() => setShowBulkDelete(true)}
